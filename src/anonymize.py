@@ -47,7 +47,7 @@ baseline_raw = pd.read_csv(DATA / "baseline_estudiantes.csv", encoding="utf-8-si
 
 drop_cols = [
     # Direct identifiers
-    "dni", "nombre", "apellido",
+    "nombre", "apellido",
     # School display name (replaced below)
     "school_name",
     # Friend names (names of other students)
@@ -60,6 +60,7 @@ drop_cols = [
 
 existing_drop = [c for c in drop_cols if c in baseline_raw.columns]
 baseline_anon = baseline_raw.drop(columns=existing_drop)
+baseline_anon = baseline_anon.rename(columns={"dni": "student_id"})
 
 baseline_anon.insert(
     baseline_anon.columns.get_loc("school_code") + 1,
