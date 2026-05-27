@@ -1,4 +1,4 @@
-ie_name,dreugel,block,treatment,math_score,lect_score,sci_score,total_students,male_students,female_students,share_man,share_fem,sections_5th,sec_morning,sec_afternoon,sec_total,years_educ_mother,khan,num_innovation_teachers,school_id,school_name_anon
+﻿ie_name,dreugel,block,treatment,math_score,lect_score,sci_score,total_students,male_students,female_students,share_man,share_fem,sections_5th,sec_morning,sec_afternoon,sec_total,years_educ_mother,khan,num_innovation_teachers,school_id,school_name_anon
 School_01,UGEL 02,1,T2: Modified AI Tutor,546.6012,646.14893,548.35016,426,212,214,0.49765259,0.50234741,3,2,1,3,8.3000002,0,2,1,School_01
 School_02,UGEL 03,1,T1: Standard AI Tutor,573.30804,501.71027,573.95349,454,228,226,0.50220263,0.49779737,5,5,0,5,12.6,0,0,2,School_02
 School_03,UGEL 04,1,Control,546.85291,613.64203,481.55136,421,200,221,0.47505939,0.52494061,4,3,1,4,5.5999999,1,2,3,School_03
@@ -16,7 +16,7 @@ School_14,UGEL 01,2,T1: Standard AI Tutor,487.9234,588.37561,645.14081,555,256,2
 School_15,UGEL 02,2,T2: Modified AI Tutor,607.66693,563.43744,541.60596,482,242,240,0.50207472,0.49792531,4,4,0,4,7.5999999,0,0,15,School_15
 School_16,UGEL 03,2,T2: Modified AI Tutor,601.23108,470.31512,666.11493,616,307,309,0.49837664,0.50162339,1,1,0,1,8.1999998,1,3,16,School_16
 School_18,UGEL 04,2,Control,542.28076,523.49207,501.87466,422,211,211,0.5,0.5,2,2,0,2,10.0,0,2,17,School_17
-School_18,UGEL 04,2,T1: Standard AI Tutor,542.28076,523.49207,501.87466,422,211,211,0.5,0.5,2,2,0,2,10.0,0,2,17,School_18
+School_18,UGEL 04,2,T1: Standard AI Tutor,542.28076,523.49207,501.87466,422,211,211,0.5,0.5,2,2,0,2,10.0,0,2,17,School_17
 School_19,UGEL 05,2,Control,613.78998,571.75488,706.89673,437,219,218,0.50114417,0.49885583,3,3,0,3,10.1,0,3,18,School_19
 School_20,UGEL 06,2,T2: Modified AI Tutor,567.49597,535.67688,597.97357,402,188,214,0.46766168,0.53233832,5,4,1,5,14.3,0,5,19,School_20
 School_21,UGEL 07,2,T2: Modified AI Tutor,566.28253,435.16824,563.06659,317,143,174,0.4511041,0.5488959,2,2,0,2,10.6,1,5,20,School_21
