@@ -30,9 +30,7 @@ def load_baseline() -> pd.DataFrame:
     return df
 
 def load_schools() -> pd.DataFrame:
-    df = pd.read_csv(DATA / "randomizacion_escuelas.csv", encoding="utf-8-sig")
-    df["treatment_label"] = df["treatment"].map(TREATMENT_MAP)
-    return df
+    return pd.read_csv(DATA / "randomizacion_escuelas.csv", encoding="utf-8-sig")
 
 def load_math_chat() -> pd.DataFrame:
     casa = pd.read_csv(DATA / "math_chat_casa.csv", encoding="utf-8-sig", parse_dates=["ts_created", "date_created"])

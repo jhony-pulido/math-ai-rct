@@ -1,0 +1,319 @@
+---
+title: "1b. School Randomization — Quality Assessment"
+---
+
+```{python}
+import sys
+import importlib
+sys.path.insert(0, "../src")
+import utils
+import checks
+importlib.reload(utils)
+importlib.reload(checks)
+from great_tables import GT, style, loc, md
+
+import pandas as pd
+import numpy as np
+import matplotlib.pyplot as plt
+import seaborn as sns
+
+utils.set_theme()
+
+dfs = utils.load_all()
+schools  = dfs["schools"]
+baseline = dfs["baseline"]
+```
+
+---
+
+## School Randomization Data
+
+### Key findings
+
+**1. The randomization file contains two duplicate rows sharing `school_id = 17`, each assigned to a different treatment arm.** All substantive variables — ECE scores, enrollment, gender shares, section counts, UGEL, block, years of maternal education, Khan and innovation teacher counts — are identical across the two rows. The only differences are `treatment` (Control vs T1) and `school_name_anon` (School_17 vs School_18). This is the most likely explanation for both the duplicate and the 31-row count: there are 30 real schools, not 31.
+**Recommendation:** verify against the original randomization records whether this is a case of row duplication (the same school entered twice) or whether a distinct school is missing from the dataset and was inadvertently assigned `school_id = 17`. If the former, removing the duplicate row reduces the control group from 6 to 5 schools, which decreases statistical power in any comparison of a treatment arm against control.
+
+**2. All 30 unique schools in the randomization file appear in the baseline survey, and only 3 students across the full baseline cannot be linked to a school.** After resolving the anonymization fix, every distinct `school_name_anon` value matches at least one student. The 3 unlinked students carry `school_code = 9999999` in the original data, indicating their school could not be identified at data collection. Their treatment arm is therefore unknown.
+**Recommendation:** exclude the 3 unlinked students from any school- or treatment-level analysis, and document this in all reported specifications.
+
+**3. All derived variables and range checks pass.** Enrollment totals, gender shares, and section counts are internally consistent. ECE scores, years of maternal education, and all other continuous variables fall within plausible ranges. No missing values in any variable.
+
+### A. File overview
+
+```{python}
+print(f"Rows: {len(schools):,}  |  Columns: {len(schools.columns)}")
+
+empty_cols = checks.check_column_empty(schools)
+print(f"\nStructurally empty columns: {len(empty_cols)}")
+```
+
+::: {.callout-note}
+The dataset contains 31 schools and 21 variables. No columns are structurally empty. The codebook documents 32 schools; the source of the discrepancy is unclear and cannot be resolved from the anonymized data.
+:::
+
+### B. Missing values
+
+```{python}
+SCHOOLS_VARS = list(schools.columns)
+missing_results = checks.check_missing(schools, cols=SCHOOLS_VARS)
+
+print(f"Variables with missing values: {len(missing_results)} of {len(SCHOOLS_VARS)}")
+if len(missing_results) == 0:
+    print("None — all variables are fully observed.")
+```
+
+::: {.callout-note}
+No missing values in any of the 21 variables. The dataset is complete.
+:::
+
+### C. Duplicates
+
+```{python}
+dup_results = checks.check_duplicates(schools, "school_id")
+utils.gt_check_results(dup_results, title="Duplicate check — school_id")
+```
+
+::: {.callout-warning}
+One duplicate `school_id` found. A side-by-side comparison of all substantive variables across the two rows reveals that every field is identical — ECE scores, enrollment, gender shares, section counts, UGEL, block, and school characteristics — with the only differences being `treatment` (Control vs T1) and `school_name_anon` (School_17 vs School_18). The two rows almost certainly represent a single school entered twice with different treatment assignments rather than two distinct schools.
+:::
+
+```{python}
+exclude = ["ie_name", "school_name_anon", "school_id"]
+dup_rows = schools[schools["school_id"].duplicated(keep=False)].drop(columns=exclude)
+
+row_a = dup_rows.iloc[0]
+row_b = dup_rows.iloc[1]
+
+SCHOOLS_LABELS = {
+    "dreugel":                  "District (UGEL)",
+    "block":                    "Stratification block",
+    "treatment":                "Treatment arm",
+    "math_score":               "ECE math score",
+    "lect_score":               "ECE reading score",
+    "sci_score":                "ECE science score",
+    "total_students":           "Total students enrolled",
+    "male_students":            "Male students",
+    "female_students":          "Female students",
+    "share_man":                "Share male",
+    "share_fem":                "Share female",
+    "sections_5th":             "5th-year sections",
+    "sec_morning":              "Morning sections",
+    "sec_afternoon":            "Afternoon sections",
+    "sec_total":                "Total sections",
+    "years_educ_mother":        "Avg. years of maternal education",
+    "khan":                     "Khan Academy participation",
+    "num_innovation_teachers":  "Innovation program teachers",
+}
+
+compare = pd.DataFrame({
+    "Variable": [SCHOOLS_LABELS.get(c, c) for c in dup_rows.columns],
+    "School_17 (Control)": [
+        f"{v:.2f}" if isinstance(v, float) else str(v) for v in row_a
+    ],
+    "School_18 (T1)": [
+        f"{v:.2f}" if isinstance(v, float) else str(v) for v in row_b
+    ],
+})
+compare["differs"] = compare["School_17 (Control)"] != compare["School_18 (T1)"]
+
+(
+    GT(compare.drop(columns="differs"))
+    .tab_header(title="Side-by-side comparison — rows sharing school_id = 17")
+    .tab_style(style.text(weight="bold"), loc.title())
+    .tab_style(
+        style.borders(sides="top", weight="2px", color="#333333"),
+        loc.body(rows=[0]),
+    )
+    .tab_style(
+        style.fill(color="#FDECEA"),
+        loc.body(rows=compare["differs"].tolist()),
+    )
+    .cols_label(**{
+        "Variable": "Variable",
+        "School_17 (Control)": "School_17 — Control",
+        "School_18 (T1)": "School_18 — T1",
+    })
+)
+```
+
+### D. Range validity
+
+```{python}
+results = pd.concat([
+    checks.check_range(schools, "math_score",              400, 750),
+    checks.check_range(schools, "lect_score",              400, 750),
+    checks.check_range(schools, "sci_score",               400, 750),
+    checks.check_range(schools, "total_students",           50, 700),
+    checks.check_range(schools, "male_students",            25, 400),
+    checks.check_range(schools, "female_students",          25, 400),
+    checks.check_range(schools, "share_man",               0.3,  0.7),
+    checks.check_range(schools, "share_fem",               0.3,  0.7),
+    checks.check_range(schools, "sections_5th",              1,   10),
+    checks.check_range(schools, "sec_morning",               0,   10),
+    checks.check_range(schools, "sec_afternoon",             0,   10),
+    checks.check_range(schools, "sec_total",                 1,   10),
+    checks.check_range(schools, "years_educ_mother",         0,   20),
+    checks.check_binary(schools, "khan"),
+    checks.check_range(schools, "num_innovation_teachers",   0,   20),
+])
+utils.gt_check_results(results, title="Range validity — School randomization variables")
+```
+
+::: {.callout-note}
+All variables pass their range checks. ECE scores (math, reading, science) are within [475, 707] — consistent with the Peruvian national ECE scale. Enrollment ranges from 175 to 616 students. Gender shares are close to 50/50 across all schools. The `khan` indicator is a clean binary (0/1). Years of maternal education ranges from 5.6 to 16.5, both plausible.
+:::
+
+### E. Derived variable consistency
+
+Cross-variable checks on enrollment counts, gender shares, and section totals.
+
+```{python}
+results = pd.concat([
+    checks.check_derived(
+        schools, "total_students",
+        formula_fn=lambda df: df["male_students"] + df["female_students"],
+        label="equals male_students + female_students",
+    ),
+    checks.check_derived(
+        schools, "share_man",
+        formula_fn=lambda df: df["male_students"] / df["total_students"],
+        label="equals male_students / total_students",
+        tolerance=0.001,
+    ),
+    checks.check_derived(
+        schools, "share_fem",
+        formula_fn=lambda df: df["female_students"] / df["total_students"],
+        label="equals female_students / total_students",
+        tolerance=0.001,
+    ),
+    checks.check_derived(
+        schools, "sec_total",
+        formula_fn=lambda df: df["sec_morning"] + df["sec_afternoon"],
+        label="equals sec_morning + sec_afternoon",
+    ),
+    checks.check_derived(
+        schools, "sections_5th",
+        formula_fn=lambda df: df["sec_total"],
+        label="equals sec_total (same variable)",
+    ),
+])
+utils.gt_check_results(results, title="Derived variable consistency — School randomization")
+```
+
+::: {.callout-note}
+All cross-variable checks pass. Enrollment totals are exactly the sum of male and female students. Gender shares match the ratio of each gender subcount to total enrollment (within floating-point tolerance). The morning and afternoon section counts sum exactly to the total section count. Notably, `sections_5th` and `sec_total` are identical for all 31 schools — they appear to encode the same information under two variable names.
+:::
+
+### F. Randomization structure
+
+Verify treatment arm counts and block composition.
+
+```{python}
+# Treatment arm counts
+arm_counts = schools["treatment"].value_counts().reset_index()
+arm_counts.columns = ["Treatment arm", "N schools"]
+arm_counts = arm_counts.sort_values("Treatment arm")
+
+(
+    GT(arm_counts)
+    .tab_header(title="Treatment arm counts")
+    .tab_style(style.text(weight="bold"), loc.title())
+    .tab_style(
+        style.borders(sides="top", weight="2px", color="#333333"),
+        loc.body(rows=[0]),
+    )
+)
+```
+
+::: {.callout-note}
+The study uses a 1:2:2 allocation ratio (Control:T1:T2) across 31 schools, yielding 6 Control, 13 T1, and 12 T2 schools. This is an intentional unequal allocation — common in RCT designs that prioritize power to detect treatment–treatment differences or have ethical reasons to minimize the control arm. It is not a data quality issue.
+:::
+
+```{python}
+# Block composition
+block_comp = (
+    schools.groupby(["block", "treatment"])
+    .size()
+    .unstack(fill_value=0)
+    .reset_index()
+    .rename(columns={"block": "Block"})
+)
+block_comp["Total"] = block_comp.iloc[:, 1:].sum(axis=1)
+
+(
+    GT(block_comp)
+    .tab_header(title="Schools per treatment arm by block")
+    .tab_spanner(
+        label="Treatment arm",
+        columns=[c for c in block_comp.columns if c not in ["Block", "Total"]],
+    )
+    .tab_style(style.text(weight="bold"), loc.title())
+    .tab_style(
+        style.borders(sides="top", weight="2px", color="#333333"),
+        loc.body(rows=[0]),
+    )
+    .tab_style(
+        style.text(weight="bold"),
+        loc.body(columns=["Total"]),
+    )
+)
+```
+
+::: {.callout-note}
+Each of the three blocks follows the same 1:2:2 allocation pattern: 2 Control schools and 4–5 treatment schools (split between T1 and T2). Blocks 1 and 3 each have 10 schools; Block 2 has 11. The slight imbalance in Block 2 (5 T1 vs 4 T2) likely reflects an odd number of treatment schools in that block rather than a randomization error.
+:::
+
+### G. Merge coverage
+
+The student-level baseline survey (`baseline_estudiantes`) must be linked to this file to assign treatment status to students. The correct join key is `school_name_anon`. Because the duplicate School_17 rows share the same name, a standard left merge double-counts the 38 students linked to that name — one match per duplicate row. The analysis below de-duplicates the schools file before merging to avoid this.
+
+```{python}
+# De-duplicate schools on school_name_anon before merging
+schools_unique = schools.drop_duplicates(subset="school_name_anon", keep="first")
+
+students_per_school = baseline.groupby("school_name_anon").size().reset_index(name="n_students_baseline")
+merged = schools_unique.merge(students_per_school, on="school_name_anon", how="left")
+merged["n_students_baseline"] = merged["n_students_baseline"].fillna(0).astype(int)
+
+n_orphan = baseline["school_name_anon"].isna().sum()
+
+print(f"Unique schools in file:                  {len(schools_unique)}")
+print(f"Schools with 0 students in baseline:     {(merged['n_students_baseline'] == 0).sum()}")
+print(f"Students linked to a school:             {merged['n_students_baseline'].sum():,}")
+print(f"Students with missing school_name_anon:  {n_orphan}")
+print(f"Total baseline students:                 {len(baseline):,}")
+```
+
+::: {.callout-warning}
+After de-duplicating, 30 unique schools remain. All 30 match at least one student in the baseline. Three students have `school_code = 9999999` in the raw data — indicating their school could not be identified at data collection — and cannot be linked to any school or treatment arm. The 38 students linked to School_17 will receive the correct treatment assignment only once the duplicate row is resolved and the true treatment arm confirmed (see Section C).
+:::
+
+```{python}
+# Coverage by treatment arm (using de-duplicated schools)
+arm_coverage = (
+    merged.groupby("treatment")
+    .agg(
+        n_schools=("school_name_anon", "count"),
+        total_students=("n_students_baseline", "sum"),
+    )
+    .reset_index()
+    .rename(columns={
+        "treatment": "Treatment arm",
+        "n_schools": "Schools",
+        "total_students": "Students in baseline",
+    })
+)
+(
+    GT(arm_coverage)
+    .tab_header(title="Baseline coverage by treatment arm (de-duplicated schools)")
+    .tab_style(style.text(weight="bold"), loc.title())
+    .tab_style(
+        style.borders(sides="top", weight="2px", color="#333333"),
+        loc.body(rows=[0]),
+    )
+)
+```
+
+::: {.callout-note}
+Using the de-duplicated school list (keeping one School_17 row), the Control arm covers 5 schools with 194 students, T1 covers 13 schools with 528 students, and T2 covers 12 schools with 478 students — totalling 1,200 linked students. The remaining 3 students (with missing `school_name_anon`) cannot be assigned to a treatment arm.
+:::

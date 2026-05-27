@@ -35,8 +35,8 @@ baseline  = dfs["baseline"]
 **2. Internal consistency of psychological scales is unexpectedly near zero.** Cronbach's alpha is effectively 0 for all four psychological scales with four or more items (Grit, Locus of control, Self-efficacy, Metacognition), far below the conventional 0.7 threshold. This raises questions about whether the scale averages measure the intended constructs — undermining their use as covariates, moderators, or secondary outcomes. The source of the problem cannot be determined from the anonymized dataset alone. 
 **Recommendation:** check whether Qualtrics randomized response option order across respondents and verify inter-item correlations in the de-anonymized data before using these scales in analysis.
 
-**3. Several variables contain sentinel values or out-of-range codes that must be recoded before analysis.** Key cases include hours studying per day (38 values coded 99), salary for secondary education (19 values coded −999 and 1 negative), self-rank in math (4 values coded 99 and 3 coded 15), belief in university transition (4 coded 15 and 1 coded 999), and digital comfort (2 coded 7). Left untreated, these values will distort means, regressions, and any analysis involving these variables. 
-**Recommendation:** recode all identified sentinel and out-of-range values to missing as a mandatory preprocessing step.
+**3. Several variables contain sentinel values or out-of-range codes that must be recoded before analysis.** Key cases include hours studying per day (38 values coded 99), salary for secondary education (19 values coded −999 and 1 negative), self-rank in math (4 values coded 99 and 3 coded 15), belief in university transition (4 coded 15 and 1 coded 999), and digital comfort (2 coded 7). Additionally, 3 students have `school_code = 9999999` — a sentinel indicating their school could not be identified at data collection — and have no `school_name_anon`, meaning they cannot be linked to a school or treatment arm. Left untreated, these values will distort means, regressions, and any analysis involving these variables.
+**Recommendation:** recode all identified sentinel and out-of-range values to missing as a mandatory preprocessing step; exclude the 3 unlinked students from any school- or treatment-level analysis.
 
 **4. Response quality flags identify 93 students warranting scrutiny in sensitivity analyses.** 23 surveys are incomplete (stopped mid-survey at 30–47% progress) and 76 fall outside the plausible duration range of 15–60 minutes (54 too fast, 22 too long). These students may have provided less reliable responses across all variables. Additionally, the `female` and `male` variables are identically coded, making gender assignment ambiguous without access to the de-anonymized data. 
 **Recommendation:** rerun all main analyses excluding these students as a robustness check, and verify gender coding against the de-anonymized data.
@@ -157,6 +157,20 @@ print(f"flag_low_quality: {baseline['flag_low_quality'].sum()} students (union o
 ```
 
 ### E. Range validity
+
+#### School codes
+
+```{python}
+results = checks.check_allowed_values(
+    baseline, "school_code",
+    allowed=[c for c in baseline["school_code"].unique() if c != 9999999],
+)
+utils.gt_check_results(results, title="Range validity — School codes")
+```
+
+::: {.callout-warning}
+3 students (0.2%) have `school_code = 9999999`, a sentinel value indicating their school could not be identified at data collection. These students have no `school_name_anon` and cannot be linked to a school or treatment arm. They should be excluded from any school- or treatment-level analysis.
+:::
 
 #### Demographics
 
