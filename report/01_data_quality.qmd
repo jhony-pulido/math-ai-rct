@@ -105,16 +105,12 @@ Each dataset is assessed on a dedicated page. Detailed findings, tables, and rec
       <td><strong>Schools randomization</strong><br><a href="01b_schools.html">View report →</a></td>
       <td>
         <ul style="margin:0; padding-left:1.2em;">
-          <li>School_17 and School_18 share <code>school_id = 17</code> and are identical on all 19 substantive variables — almost certainly the same school entered twice with different treatment assignments</li>
-          <li>School_17 (Control) has zero students in the baseline, consistent with being a duplicate row rather than a distinct school</li>
-          <li>31 rows instead of 32 expected; if the duplicate is removed, 30 remain — consistent with the study overview</li>
+          <li>School_17 and School_18 share <code>school_id = 17</code> and are identical on all 19 substantive variables — almost certainly the same school entered twice with different treatment assignments (Control vs T1)</li>
         </ul>
       </td>
       <td>
         <ul style="margin:0; padding-left:1.2em;">
-          <li>Verify which treatment arm was actually assigned to this school against original randomization records, and remove the duplicate row</li>
-          <li>Use <code>school_name_anon</code> as the join key to the baseline</li>
-          <li>Document that the realized sample covers 30 schools</li>
+          <li>Verify against original randomization records whether this is row duplication (same school entered twice) or a distinct school inadvertently assigned the same ID; if the former, removing the duplicate row reduces Control from 6 to 5 schools, decreasing statistical power in any arm-vs-control comparison</li>
         </ul>
       </td>
     </tr>
